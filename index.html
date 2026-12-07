@@ -540,35 +540,52 @@ label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px;font-weight:6
 .late-box .lb-s{font-size:11.5px;color:var(--dim);line-height:1.45;margin-bottom:8px}
 /* ===== execução de corrida (rua em texto / esteira passo a passo) ===== */
 #rx:empty{display:none}
-.rx{position:fixed;inset:0;z-index:150;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column;
+.rx{--rxc:var(--accent);--rxg:var(--accent2);position:fixed;inset:0;z-index:150;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column;
   padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 14px)}
 .rx input{width:100%;min-width:0;box-sizing:border-box}
 .rx-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.rx-ib{width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;font-size:22px;line-height:1;
+.rx-ib{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;font-size:24px;line-height:1;
   background:var(--surface2);border:1px solid var(--line);border-radius:13px}
-.rx-k{font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--accent)}
-.rx-h{font-size:24px;font-weight:800;letter-spacing:-.3px;margin:2px 0 12px}
-.rx-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:9px}
-.rx-v{font-size:19px;font-weight:700;line-height:1.35;margin-top:2px}
-.rx-l{font-size:13px;font-weight:600;color:var(--dim)}
-.rx-info{font-size:13px;color:var(--dim);line-height:1.55;margin:0 0 10px}
+.rx-wk{font-size:15px;font-weight:700;padding:10px 13px;border-radius:12px}
+.rx-k{font-size:14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--rxc)}
+.rx-h{font-size:32px;font-weight:800;letter-spacing:-.3px;margin:2px 0 12px;line-height:1.15}
+.rx-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin-bottom:10px}
+.rx-v{font-size:25px;font-weight:700;line-height:1.35;margin-top:2px}
+.rx-l{font-size:17px;font-weight:600;color:var(--dim)}
+.rx-info{font-size:16px;color:var(--dim);line-height:1.55;margin:0 0 10px}
 .rx-info b{color:var(--txt)}
-.rx-prog{height:6px;background:var(--surface2);border-radius:6px;overflow:hidden}
-.rx-prog i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .5s}
-.rx-big{font-size:84px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.05;margin-top:6px}
-.rx-spd{font-size:36px;font-weight:800;text-align:center;color:var(--accent);margin-top:2px}
-.rx-sub{font-size:12.5px;color:var(--dim);text-align:center;margin:6px 0}
+.rx-prog{height:10px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.rx-prog i{display:block;height:100%;background:var(--rxc);border-radius:6px;transition:width .5s}
+.rx-big{font-size:clamp(64px,27vw,118px);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.05;margin-top:6px}
+.rx-bigk{font-size:clamp(56px,19vw,92px)}
+.rx-spd{font-size:clamp(40px,14vw,60px);font-weight:800;text-align:center;color:var(--rxc);margin-top:2px;line-height:1.1}
+.rx-sub{font-size:16px;color:var(--dim);text-align:center;margin:8px 0}
 .rx-sub b{color:var(--txt);font-variant-numeric:tabular-nums}
-.rx-dots{display:flex;gap:6px;justify-content:center;margin:0 0 4px}
-.rx-dots b{width:24px;height:7px;border-radius:5px;background:var(--surface3)}
-.rx-dots b.o{background:var(--accent2)}.rx-dots b.n{background:var(--accent)}
-.rx-foot{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:8px}
-.rx-btn{padding:17px;font-size:18px;font-weight:800;border-radius:16px;width:100%}
-.rx-ban{background:var(--accent);color:var(--on-accent);font-weight:800;font-size:17px;text-align:center;border-radius:13px;
-  padding:11px;margin-bottom:10px;animation:rxBan 6s forwards}
+.rx-el{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums}
+.rx-dots{display:flex;gap:7px;justify-content:center;margin:2px 0 6px}
+.rx-dots b{width:30px;height:11px;border-radius:6px;background:var(--surface3)}
+.rx-dots b.o{background:var(--rxg)}.rx-dots b.n{background:var(--rxc);animation:rxBlink 1s ease-in-out infinite}
+.rx.rx-paused .rx-dots b.n{animation:none}
+@keyframes rxBlink{0%,100%{opacity:1}50%{opacity:.12}}
+.rx-foot{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:9px}
+.rx-btn{padding:20px;font-size:23px;font-weight:800;border-radius:18px;width:100%}
+.rx-ban{background:var(--rxc);color:var(--on-accent);font-weight:800;font-size:24px;text-align:center;border-radius:14px;
+  padding:13px;margin-bottom:10px;animation:rxBan 6s forwards}
 @keyframes rxBan{0%,85%{opacity:1}100%{opacity:0}}
 .rx-flash{animation:rxFlash 1.4s}
-@keyframes rxFlash{0%,45%{background:color-mix(in srgb,var(--accent) 38%,var(--bg))}100%{background:var(--bg)}}
+@keyframes rxFlash{0%,45%{filter:brightness(2.1) saturate(1.4)}100%{filter:none}}
+/* chave "Cores próprias na esteira" (Ajustes → Aparência): verde = leve/ir, vermelho = forte, azul = aquecer/desaquecer */
+html.rxcolors .rx{--rxg:#3ddc84}
+html.rxcolors .rx.k-hard{--rxc:#ff5252;background:#220a0a;box-shadow:inset 0 0 0 7px #ff5252}
+html.rxcolors .rx.k-easy{--rxc:#3ddc84;background:#071c10;box-shadow:inset 0 0 0 7px #3ddc84}
+html.rxcolors .rx.k-warm{--rxc:#5bb5ff;background:#081826;box-shadow:inset 0 0 0 7px #5bb5ff}
+html.rxcolors .rx.k-mid{--rxc:#ffc107;background:#221a04;box-shadow:inset 0 0 0 7px #ffc107}
+html.rxcolors .rx.k-none{--rxc:#3ddc84}
+html.rxcolors .rx.k-hard,html.rxcolors .rx.k-easy,html.rxcolors .rx.k-warm,html.rxcolors .rx.k-mid{--bg:#0a0a0a;--surface:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+html.rxcolors .rx .rx-big{color:#fff}
+html.rxcolors .rx .rx-btn.btn-a,html.rxcolors .rx .rx-wk.btn-a{background:#2ecc71;color:#06140b}
+html.rxcolors .rx .rx-btn.btn-ghost{color:#ffe08a;border-color:#a98b2c}
+html.rxcolors .rx.k-hard .rx-ban,html.rxcolors .rx.k-mid .rx-ban,html.rxcolors .rx.k-easy .rx-ban,html.rxcolors .rx.k-warm .rx-ban{color:#06100a}
 /* ===== layout moderno da sessão de musculação (Ajustes → Aparência) — usa as cores do tema escolhido ===== */
 body.md-on{padding-bottom:env(safe-area-inset-bottom)}
 .md-top{position:sticky;top:env(safe-area-inset-top);z-index:25;display:flex;align-items:center;gap:10px;margin:0 -14px;
@@ -814,6 +831,11 @@ const THEMES=[ // [chave, nome, descrição, fundo, cartão, destaque] — cores
 let theme='padrao';
 try{ const t=localStorage.getItem('theme'); if(t&&THEMES.some(x=>x[0]===t))theme=t; }catch(e){}
 // opção local do aparelho: série concluída (layout moderno) em verde em vez da cor do tema
+const rxColorsOn=()=>{try{return localStorage.getItem('treinos-rxcolors')==='1';}catch(e){return false;}};
+window.toggleRxColors=()=>{
+  try{localStorage.setItem('treinos-rxcolors',rxColorsOn()?'0':'1');}catch(e){}
+  applyTheme(); toast(rxColorsOn()?'Cores próprias na esteira ativadas':'Cores próprias desativadas'); config();
+};
 const okGreen=()=>{try{return localStorage.getItem('treinos-okgreen')==='1';}catch(e){return false;}};
 window.toggleOkGreen=()=>{
   try{localStorage.setItem('treinos-okgreen',okGreen()?'0':'1');}catch(e){}
@@ -825,6 +847,7 @@ function applyTheme(){
   if(theme==='light'||theme==='padrao')el.removeAttribute('data-theme');
   else el.setAttribute('data-theme',theme);
   el.classList.toggle('okgreen',okGreen());
+  el.classList.toggle('rxcolors',rxColorsOn());
   const th=THEMES.find(x=>x[0]===theme)||THEMES[0];
   const mt=document.querySelector('meta[name="theme-color"]');
   if(mt)mt.setAttribute('content',th[3]);
@@ -1189,6 +1212,10 @@ function config(){
     <span class="mi">✨</span>
     <span class="mt">Layout moderno<div style="font-size:11.5px;color:var(--dim);font-weight:600;margin-top:2px">Treino de musculação: um exercício por tela, com cronômetro</div></span>
     <span class="mv" style="font-size:12px;color:${isModern()?'var(--accent2)':'var(--dim)'}">${isModern()?'Ativado':'Desativado'}</span></button>`;
+  h+=`<button class="mcard" onclick="toggleRxColors()">
+    <span class="mi">🚦</span>
+    <span class="mt">Cores próprias na esteira<div style="font-size:11.5px;color:var(--dim);font-weight:600;margin-top:2px">Execução da corrida: vermelho = forte, verde = leve, azul = aquecer/desaquecer, âmbar = ritmo constante</div></span>
+    <span class="mv" style="font-size:12px;color:${rxColorsOn()?'var(--accent2)':'var(--dim)'}">${rxColorsOn()?'Ativado':'Desativado'}</span></button>`;
   h+='<div class="sec-lbl">Progresso</div>';
   h+=`<button class="mcard" onclick="openEvolucao()">
     <span class="mi">📊</span><span class="mt">Evolução<div style="font-size:11.5px;color:var(--dim);font-weight:600;margin-top:2px">Gráficos e histórico de performance</div></span>
@@ -2151,8 +2178,17 @@ function rxStageLine(si){
 function rxHead(title,sub){
   return `<div class="rx-top"><button class="rx-ib" onclick="rxExit()" aria-label="Sair">‹</button>
     <div style="flex:1;min-width:0"><div class="rx-k">${sub}</div></div>
-    ${RX.phase==='run'||RX.phase==='final'?`<button class="btn-sm btn-ghost" onclick="rxWakeToggle()">${rxWakeOn()?'☀ Tela ligada':'☾ Tela normal'}</button>`:''}</div>
+    ${RX.phase==='run'||RX.phase==='final'?`<button class="rx-wk ${rxWakeOn()?'btn-a':'btn-ghost'}" aria-pressed="${rxWakeOn()}" onclick="rxWakeToggle()">☀ Tela ligada</button>`:''}</div>
     ${title?`<div class="rx-h">${title}</div>`:''}`;
+}
+// cor do layout (só vale com a chave "Cores próprias na esteira" ligada): forte=vermelho, leve=verde, aquecer=azul, resto=âmbar
+function rxKind(){
+  if(!RX||RX.phase!=='run')return 'none';
+  const it=rxItem(RX.i), st=RX.stages[RX.flat[RX.i].si], l=it.label;
+  if(/^(Forte|Tiro|Correr)$/.test(l))return 'hard';
+  if(/^(Leve|Descanso|Caminhar)/.test(l))return 'easy';
+  if(st.name==='Aquecimento'||st.name==='Desaquecimento')return 'warm';
+  return 'mid';
 }
 function rxDraw(){
   const el=$('rx'); if(!el||!RX)return;
@@ -2161,7 +2197,7 @@ function rxDraw(){
   else if(RX.phase==='run')h=rxDrawRun();
   else h=rxDrawFinal();
   const flash=RX.phase==='run'&&RX.flashAt&&Date.now()-RX.flashAt<1500;
-  el.innerHTML=`<div class="rx ${flash?'rx-flash':''}">${h}</div>`;
+  el.innerHTML=`<div class="rx k-${rxKind()} ${flash?'rx-flash':''} ${RX.pausedAt?'rx-paused':''}">${h}</div>`;
   if(RX&&RX.phase==='run')rxTick();
 }
 function rxPlanRows(noPrev){
@@ -2216,11 +2252,11 @@ function rxDrawRun(){
       ${it.speed?`<div class="rx-spd">${spdTxt(it.speed)}</div>`:''}
       <div class="rx-sub">restam neste trecho</div>`;
   }else{
-    h+=`<div class="rx-big" style="font-size:68px">${kmTxt(it.km)}</div>
+    h+=`<div class="rx-big rx-bigk">${kmTxt(it.km)}</div>
       ${it.speed?`<div class="rx-spd">${spdTxt(it.speed)}</div>`:''}
       <div class="rx-sub">esteira ≈ ${String(+cum.toFixed(2)).replace('.',',')} km (acumulado)</div>
       <div class="rx-card" style="text-align:center;margin-top:10px"><div class="rx-sub" style="margin:0">Tempo desta etapa</div>
-        <div style="font-size:26px;font-weight:800;font-variant-numeric:tabular-nums"><span id="rxEl">0:00</span>${it.sec?` <span class="rx-l">/ ≈ ${fmtDur(it.sec)}</span>`:''}</div></div>`;
+        <div><span class="rx-el" id="rxEl">0:00</span>${it.sec?` <span class="rx-l">/ ≈ ${fmtDur(it.sec)}</span>`:''}</div></div>`;
   }
   h+=`</div><div class="rx-card" style="text-align:center;margin-top:12px"><div class="rx-sub" style="margin:0">A seguir</div><div class="rx-v">${nextTxt}</div></div>
     <div class="rx-sub">Tempo total <b id="rxTot">0:00</b></div>`;
@@ -2229,7 +2265,7 @@ function rxDrawRun(){
   else if(it.mode==='time')h+=`<div style="display:flex;gap:8px"><button class="btn-ghost rx-btn" style="flex:1" onclick="rxPause()">⏸ Pausar</button>
       <button class="btn-ghost rx-btn" style="flex:1" onclick="rxDone()">Pular ›</button></div>`;
   else h+=`<button class="btn-a rx-btn" onclick="rxDone()">Concluí esta etapa</button>
-      <button class="btn-ghost rx-btn" style="font-size:15px;padding:12px" onclick="rxPause()">⏸ Pausar</button>`;
+      <button class="btn-ghost rx-btn" style="font-size:20px;padding:15px" onclick="rxPause()">⏸ Pausar</button>`;
   return h+`</div>`;
 }
 function rxDrawFinal(){

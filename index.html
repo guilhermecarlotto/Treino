@@ -538,6 +538,37 @@ label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px;font-weight:6
 .late-box{border:1px solid rgba(224,151,63,.55);background:rgba(224,151,63,.08);border-radius:13px;padding:12px 13px;margin-bottom:12px}
 .late-box .lb-h{font-size:13.5px;font-weight:800;color:#e0973f;margin-bottom:3px}
 .late-box .lb-s{font-size:11.5px;color:var(--dim);line-height:1.45;margin-bottom:8px}
+/* ===== execução de corrida (rua em texto / esteira passo a passo) ===== */
+#rx:empty{display:none}
+.rx{position:fixed;inset:0;z-index:150;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 14px)}
+.rx input{width:100%;min-width:0;box-sizing:border-box}
+.rx-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rx-ib{width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;font-size:22px;line-height:1;
+  background:var(--surface2);border:1px solid var(--line);border-radius:13px}
+.rx-k{font-size:11.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--accent)}
+.rx-h{font-size:24px;font-weight:800;letter-spacing:-.3px;margin:2px 0 12px}
+.rx-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:9px}
+.rx-v{font-size:19px;font-weight:700;line-height:1.35;margin-top:2px}
+.rx-l{font-size:13px;font-weight:600;color:var(--dim)}
+.rx-info{font-size:13px;color:var(--dim);line-height:1.55;margin:0 0 10px}
+.rx-info b{color:var(--txt)}
+.rx-prog{height:6px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.rx-prog i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .5s}
+.rx-big{font-size:84px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.05;margin-top:6px}
+.rx-spd{font-size:36px;font-weight:800;text-align:center;color:var(--accent);margin-top:2px}
+.rx-sub{font-size:12.5px;color:var(--dim);text-align:center;margin:6px 0}
+.rx-sub b{color:var(--txt);font-variant-numeric:tabular-nums}
+.rx-dots{display:flex;gap:6px;justify-content:center;margin:0 0 4px}
+.rx-dots b{width:24px;height:7px;border-radius:5px;background:var(--surface3)}
+.rx-dots b.o{background:var(--accent2)}.rx-dots b.n{background:var(--accent)}
+.rx-foot{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.rx-btn{padding:17px;font-size:18px;font-weight:800;border-radius:16px;width:100%}
+.rx-ban{background:var(--accent);color:var(--on-accent);font-weight:800;font-size:17px;text-align:center;border-radius:13px;
+  padding:11px;margin-bottom:10px;animation:rxBan 6s forwards}
+@keyframes rxBan{0%,85%{opacity:1}100%{opacity:0}}
+.rx-flash{animation:rxFlash 1.4s}
+@keyframes rxFlash{0%,45%{background:color-mix(in srgb,var(--accent) 38%,var(--bg))}100%{background:var(--bg)}}
 /* ===== layout moderno da sessão de musculação (Ajustes → Aparência) — usa as cores do tema escolhido ===== */
 body.md-on{padding-bottom:env(safe-area-inset-bottom)}
 .md-top{position:sticky;top:env(safe-area-inset-top);z-index:25;display:flex;align-items:center;gap:10px;margin:0 -14px;
@@ -746,6 +777,7 @@ html.okgreen .md-set.ok .md-sn{background:var(--accent2);color:#08130d}
 <div id="fab"></div>
 <nav class="tabbar" id="tabbar"></nav>
 <div id="modal"></div>
+<div id="rx"></div>
 <div id="confirm"></div>
 <div class="toast" id="toast"></div>
 
@@ -1916,6 +1948,8 @@ window.saveRun=async()=>{
   let km,sec;
   if(st){km=st.km;sec=st.sec;}
   else{km=parseFloat(String(RF.km).replace(',','.'))||0;sec=rfSecs();}
+  if(RF.kmOverride>0)km=RF.kmOverride; // execução de plano (rua/esteira): km e tempo informados no fechamento
+  if(RF.secOverride>0)sec=RF.secOverride;
   if(km<=0)return toast('Informe a distância');
   if(sec<=0)return toast('Informe o tempo');
   if(!RF.id){
@@ -1937,11 +1971,323 @@ window.saveRun=async()=>{
   S.runs=runs().filter(x=>x.id!==rec.id);
   S.runs.push(rec);
   if(!RF.id){
-    const pl=matchPlan('run',rec.date,{type:rec.type});
+    const pl=(RF.planId&&plans().find(x=>x.id===RF.planId&&!x.doneId))||matchPlan('run',rec.date,{type:rec.type});
     if(pl&&!pl.doneId)pl.doneId=rec.id;
   }
   await save();RF=null;closeM();render();toast('Corrida salva');
+  return true;
 };
+/* ---------- EXECUÇÃO DE CORRIDA (plano → rua em texto / esteira passo a passo) ----------
+   "▶ Iniciar" num plano de corrida pergunta onde será o treino:
+   • Rua: o treino aparece em texto (fácil de ler antes de sair) + km total e tempo (já preenchidos
+     com o previsto; tocar zera, igual à musculação) + salvar. Não tem iniciar/terminar.
+   • Esteira: prévia das etapas → "Iniciar" → uma etapa por vez, em letras grandes. Etapa por distância
+     termina quando você toca em "Concluí"; etapa por tempo (fartlek/tiros/descansos) tem contagem
+     regressiva e passa sozinha, com aviso na tela. Tela fica ligada (botão desliga).
+   Ao final: km total + tempo e a mesma tela de nível/feedback de sempre (saveRun).
+   Corrida avulsa ("+ Registrar corrida") continua no formulário de antes. */
+let RX=null, rxTimer=null, rxWake=null;
+const RX_KEY='treinos-rx', RX_WAKE_KEY='treinos-rx-wake';
+const rxWakeOn=()=>{try{return localStorage.getItem(RX_WAKE_KEY)!=='0';}catch(e){return true;}};
+const kmTxt=k=>k>0&&k<1?Math.round(k*1000)+' m':String(+(+k).toFixed(2)).replace('.',',')+' km';
+const spdTxt=v=>String(+(+v).toFixed(1)).replace('.',',')+' km/h';
+const durTxt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;
+  if(h)return h+'h'+String(m).padStart(2,'0');
+  if(!m)return r+' s'; return r?`${m} min ${r} s`:`${m} min`;};
+const rxClk=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60,p=n=>String(n).padStart(2,'0');
+  return h?`${h}:${p(m)}:${p(r)}`:`${m}:${p(r)}`;};
+// etapas do plano: [{name,reps,items:[{label,km,sec,speed,mode:'dist'|'time',rest?}]}]
+function rxStages(p){
+  const S=[], blk=b=>({km:blkKm(b),sec:blkSec(b)});
+  const add=(name,reps,items)=>{
+    items=items.filter(it=>it.km>0||it.sec>0).map(it=>({...it,
+      speed:it.km>0&&it.sec>0?it.km/it.sec*3600:0,
+      mode:it.mode||(reps>1?(it.sec>0?'time':'dist'):(it.km>0?'dist':'time'))}));
+    if(items.length)S.push({name,reps,items});
+  };
+  add('Aquecimento',1,[{label:'Aquecimento',...blk(p.wu)}]);
+  const t=p.type;
+  if(t==='inter'){
+    const shots=(p.shots||[]).filter(s=>blkKm(s)||blkSec(s));
+    const rest=s=>(parseInt(s.rm)||0)*60+(parseInt(s.rs)||0);
+    const same=shots.length>1&&shots.every(s=>s.km===shots[0].km&&s.m===shots[0].m&&s.s===shots[0].s&&rest(s)===rest(shots[0]));
+    const rst=s=>({label:'Descanso',km:0,sec:rest(s),mode:'time',rest:true});
+    if(same)add('Tiros',shots.length,[{label:'Tiro',...blk(shots[0])},rst(shots[0])]);
+    else shots.forEach((s,i)=>add('Tiro '+(i+1),1,[{label:'Tiro',...blk(s)},rst(s)]));
+  }else if(t==='fartlek'){
+    add('Fartlek',p.reps||1,[{label:'Forte',...blk(p.fk.on)},{label:'Leve (trote)',...blk(p.fk.off)}]);
+  }else if(t==='rodagem'&&p.rwMode==='on'&&p.rw){
+    add('Correr e caminhar',p.rwReps||1,[{label:'Correr',...blk(p.rw.run)},{label:'Caminhar',...blk(p.rw.walk)}]);
+  }else{
+    const q=JSON.parse(JSON.stringify(p)); rbEnsure(q);
+    const bs=(q.blocks||[]).filter(b=>blkKm(b)||rbSec(b));
+    bs.forEach((b,i)=>add(bs.length>1?'Trecho '+(i+1):'Parte principal',1,[{label:'Parte principal',km:blkKm(b),sec:rbSec(b)}]));
+  }
+  add('Desaquecimento',1,[{label:'Desaquecimento',...blk(p.cd)}]);
+  if(!S.length)add('Corrida',1,[{label:'Corrida',km:numv(p.km),sec:0}]);
+  return S;
+}
+function rxBuild(){
+  RX.stages=rxStages(RX.p);
+  RX.flat=[];
+  RX.stages.forEach((st,si)=>{for(let r=0;r<st.reps;r++)st.items.forEach((it,k)=>RX.flat.push({si,r,k}));});
+  let st=null; try{st=structTotals(RX.p);}catch(e){}
+  RX.plKm=st&&st.km>0?st.km:numv(RX.p.km);
+  RX.plSec=st&&st.sec>0?st.sec:0;
+}
+const rxItem=i=>{const c=RX.flat[i];return RX.stages[c.si].items[c.k];};
+const rxA=()=>RX.t0?((RX.pausedAt||Date.now())-RX.t0-RX.pauseMs):0; // ms de treino ativo (sem pausas)
+function rxFinInit(sec){
+  const s=sec||RX.plSec||0;
+  RX.fin={km:RX.plKm>0?String(+RX.plKm.toFixed(2)):'',
+    h:s?String(Math.floor(s/3600)):'',m:s?String(Math.floor((s%3600)/60)):'',s:s?String(Math.round(s%60)):''};
+}
+function rxPersist(){
+  try{ if(!RX){localStorage.removeItem(RX_KEY);return;}
+    localStorage.setItem(RX_KEY,JSON.stringify({p:RX.p,mode:RX.mode,phase:RX.phase,i:RX.i,t0:RX.t0,
+      pauseMs:RX.pauseMs,pausedAt:RX.pausedAt,aStart:RX.aStart,fin:RX.fin,flashAt:RX.flashAt,at:Date.now()})); }catch(e){}
+}
+function rxOpen(p,mode){
+  const q=JSON.parse(JSON.stringify(p));
+  q.wu=q.wu||blank(); q.cd=q.cd||blank(); q.shots=q.shots||[];
+  q.fk=q.fk||{on:blank(),off:blank()}; q.rw=q.rw||{run:blank(),walk:blank()};
+  RX={p:q,mode,phase:mode==='rua'?'rua':'preview',i:0,t0:0,pauseMs:0,pausedAt:null,aStart:0,flashAt:0,fin:null};
+  rxBuild(); rxFinInit(); rxPersist(); rxDraw();
+}
+window.rxStart=id=>{
+  const p=plans().find(x=>x.id===id); if(!p||p.kind!=='run')return;
+  if(RX&&RX.p.id===id&&RX.phase!=='preview'&&RX.phase!=='rua'){rxDraw();return;}
+  // plano de dia que já passou (esqueci de marcar): só registra, sem escolher local
+  if(planKey(p.date)<dayKey(Date.now())){rxOpen(p,'rua');return;}
+  window.__rxPlan=p;
+  const t=rType(p.type);
+  $('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()">
+    <div class="modal-in">
+      <h2>Onde será o treino?</h2>
+      <div style="font-size:12.5px;color:var(--dim);margin:-6px 0 14px">${t[2]} ${esc(t[1])}${p.km?' · '+(+p.km).toFixed(1).replace('.',',')+' km':''}</div>
+      <button class="menu-item" onclick="rxPick('rua')"><span class="ic">🛣️</span><span style="flex:1">Rua<div style="font-size:11.5px;color:var(--dim);font-weight:600">Treino em texto, para ler e sair</div></span></button>
+      <button class="menu-item" onclick="rxPick('esteira')"><span class="ic">🏃‍♂️</span><span style="flex:1">Esteira<div style="font-size:11.5px;color:var(--dim);font-weight:600">Passo a passo na tela enquanto corre</div></span></button>
+      <div class="menu-sep"></div>
+      <button class="menu-item" style="justify-content:center;color:var(--dim)" onclick="closeM()">Cancelar</button>
+    </div></div>`;
+};
+window.rxPick=m=>{closeM();rxOpen(window.__rxPlan,m);};
+function rxEnd(){
+  clearInterval(rxTimer); rxTimer=null; RX=null; rxPersist();
+  rxWakeSet(false);
+  const el=$('rx'); if(el)el.innerHTML='';
+}
+window.rxExit=async()=>{
+  if(RX.phase==='run'||RX.phase==='final'){
+    if(!await ask('Sair do treino?','O treino em andamento será descartado.','Sair',true))return;
+  }
+  rxEnd();
+};
+// ---- tela ligada ----
+async function rxWakeSet(on){
+  try{
+    if(on&&'wakeLock' in navigator){
+      if(!rxWake){rxWake=await navigator.wakeLock.request('screen');rxWake.addEventListener('release',()=>{rxWake=null;});}
+    }else if(rxWake){const w=rxWake;rxWake=null;await w.release();}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&RX&&(RX.phase==='run'||RX.phase==='final')&&rxWakeOn())rxWakeSet(true);
+});
+window.rxWakeToggle=()=>{
+  const on=!rxWakeOn();
+  try{localStorage.setItem(RX_WAKE_KEY,on?'1':'0');}catch(e){}
+  if(on&&!('wakeLock' in navigator))toast('Este aparelho não permite manter a tela ligada');
+  rxWakeSet(on); rxDraw();
+};
+// ---- execução (esteira) ----
+window.rxGo=()=>{
+  RX.phase='run'; RX.i=0; RX.t0=Date.now(); RX.pauseMs=0; RX.pausedAt=null; RX.aStart=0; RX.flashAt=0;
+  if(rxWakeOn())rxWakeSet(true);
+  clearInterval(rxTimer); rxTimer=setInterval(rxTick,250);
+  rxPersist(); rxDraw();
+};
+function rxToFinal(){
+  const sec=Math.round(rxA()/1000);
+  RX.phase='final'; RX.pausedAt=null; clearInterval(rxTimer); rxTimer=null;
+  rxFinInit(sec); rxPersist(); rxDraw(); window.scrollTo(0,0);
+}
+function rxAdvance(auto){
+  if(auto)RX.aStart+=rxItem(RX.i).sec*1000; else RX.aStart=rxA();
+  RX.i++; RX.flashAt=Date.now();
+  if(RX.i>=RX.flat.length){rxToFinal();return;}
+  rxPersist(); rxDraw();
+}
+window.rxDone=()=>{if(RX&&RX.phase==='run'&&!RX.pausedAt)rxAdvance(false);};
+window.rxPause=()=>{
+  if(!RX||RX.phase!=='run')return;
+  if(RX.pausedAt){RX.pauseMs+=Date.now()-RX.pausedAt;RX.pausedAt=null;}
+  else RX.pausedAt=Date.now();
+  rxPersist(); rxDraw();
+};
+function rxTick(){
+  if(!RX||RX.phase!=='run')return;
+  if(!RX.pausedAt){
+    let g=0;
+    while(RX&&RX.phase==='run'&&g++<60){
+      const it=rxItem(RX.i);
+      if(it.mode==='time'&&rxA()-RX.aStart>=it.sec*1000)rxAdvance(true); else break;
+    }
+  }
+  if(!RX||RX.phase!=='run')return;
+  const it=rxItem(RX.i), el=rxA()-RX.aStart;
+  const tot=$('rxTot'); if(tot)tot.textContent=rxClk(rxA()/1000);
+  const mn=$('rxMain'); if(mn)mn.textContent=rxClk((it.sec*1000-el)/1000);
+  const e2=$('rxEl'); if(e2)e2.textContent=rxClk(el/1000);
+}
+// ---- telas ----
+function rxStageLine(si){
+  const st=RX.stages[si];
+  const d=it=>(it.mode==='time'?durTxt(it.sec):kmTxt(it.km))+(it.speed?' a '+spdTxt(it.speed):'');
+  if(st.reps===1)return `<div class="rx-card"><div class="rx-k" style="color:var(--dim)">${esc(st.name)}</div><div class="rx-v">${d(st.items[0])}</div></div>`;
+  return `<div class="rx-card"><div class="rx-k" style="color:var(--dim)">${esc(st.name)} · ${st.reps} vezes</div>`+
+    st.items.map(it=>`<div class="rx-v">${d(it)} <span class="rx-l">${esc(it.label)}</span></div>`).join('')+`</div>`;
+}
+function rxHead(title,sub){
+  return `<div class="rx-top"><button class="rx-ib" onclick="rxExit()" aria-label="Sair">‹</button>
+    <div style="flex:1;min-width:0"><div class="rx-k">${sub}</div></div>
+    ${RX.phase==='run'||RX.phase==='final'?`<button class="btn-sm btn-ghost" onclick="rxWakeToggle()">${rxWakeOn()?'☀ Tela ligada':'☾ Tela normal'}</button>`:''}</div>
+    ${title?`<div class="rx-h">${title}</div>`:''}`;
+}
+function rxDraw(){
+  const el=$('rx'); if(!el||!RX)return;
+  let h='';
+  if(RX.phase==='preview')h=rxDrawPreview();
+  else if(RX.phase==='run')h=rxDrawRun();
+  else h=rxDrawFinal();
+  const flash=RX.phase==='run'&&RX.flashAt&&Date.now()-RX.flashAt<1500;
+  el.innerHTML=`<div class="rx ${flash?'rx-flash':''}">${h}</div>`;
+  if(RX&&RX.phase==='run')rxTick();
+}
+function rxPlanRows(noPrev){
+  const p=RX.p, lv=p.level?RUN_LEVELS.find(l=>l[0]===p.level):null, r=[];
+  if(RX.plKm>0&&!noPrev)r.push(`Previsto: <b>${kmTxt(RX.plKm)}</b>${RX.plSec?` · ${fmtDur(RX.plSec)}`:''}`);
+  if(lv)r.push(`Esforço: <b>${lv[2]} ${esc(lv[1])}</b>`);
+  if(p.fc)r.push(`FC alvo: <b>${esc(p.fc)} bpm</b>`);
+  return r.length?`<div class="rx-info">${r.join(' · ')}</div>`:'';
+}
+function rxDrawPreview(){
+  const t=rType(RX.p.type);
+  return rxHead(`${t[2]} ${esc(t[1])} · esteira`,'O que você vai fazer')+
+    (RX.p.note?`<div class="rx-info" style="white-space:pre-wrap">${esc(RX.p.note)}</div>`:'')+
+    RX.stages.map((s,i)=>rxStageLine(i)).join('')+rxPlanRows()+
+    `<div class="rx-foot"><button class="btn-a rx-btn" onclick="rxGo()">▶ Iniciar treino</button></div>`;
+}
+// rua: o treino em texto
+function rxRuaDesc(it){
+  const a=[];
+  if(it.km>0&&it.sec>0)a.push(`${kmTxt(it.km)} em ${durTxt(it.sec)}`);
+  else if(it.km>0)a.push(kmTxt(it.km)); else a.push(durTxt(it.sec));
+  if(it.km>0&&it.sec>0)a.push(`pace ${fmtPace(paceOf(it.km,it.sec))}/km`);
+  return a.join(' · ');
+}
+function rxRuaText(){
+  return RX.stages.map((s,i)=>{
+    if(s.reps===1){const it=s.items[0];
+      return `<div class="rx-card"><div class="rx-k" style="color:var(--dim)">${i+1} · ${esc(s.name)}</div><div class="rx-v">${rxRuaDesc(it)}</div></div>`;}
+    return `<div class="rx-card"><div class="rx-k" style="color:var(--dim)">${i+1} · ${esc(s.name)}</div>
+      <div class="rx-v" style="font-weight:800">Repetir ${s.reps} vezes:</div>`+
+      s.items.map(it=>`<div class="rx-v">• ${esc(it.label)}: ${it.rest?durTxt(it.sec):rxRuaDesc(it)}</div>`).join('')+`</div>`;
+  }).join('');
+}
+function rxDrawRun(){
+  const it=rxItem(RX.i), cr=RX.flat[RX.i], st=RX.stages[cr.si], rep=st.reps>1, paused=!!RX.pausedAt;
+  const title=rep?it.label:st.name;
+  const kline=`Etapa ${cr.si+1} de ${RX.stages.length}`+(rep?` · ${st.name} ${cr.r+1} de ${st.reps}`:'');
+  const nx=RX.flat[RX.i+1];
+  let nextTxt='Fim do treino — depois é só registrar';
+  if(nx){const ni=rxItem(RX.i+1), ns=RX.stages[nx.si];
+    nextTxt=`${esc(ns.reps>1?ni.label:ns.name)}: ${ni.mode==='time'?durTxt(ni.sec):kmTxt(ni.km)}${ni.speed?' a '+spdTxt(ni.speed):''}`;}
+  let cum=0; for(let q=0;q<=RX.i;q++)cum+=rxItem(q).km;
+  const pct=Math.round(RX.i/RX.flat.length*100);
+  let h=rxHead('',kline)+`<div class="rx-prog" style="margin-bottom:10px"><i style="width:${pct}%"></i></div>`;
+  if(Date.now()-RX.flashAt<6000&&RX.flashAt)
+    h+=`<div class="rx-ban" style="animation-delay:-${((Date.now()-RX.flashAt)/1000).toFixed(2)}s">Agora: ${esc(title)}${it.speed?' · '+spdTxt(it.speed):''}</div>`;
+  h+=`<div class="rx-h" style="text-align:center">${esc(title).toUpperCase()}${paused?' · PAUSADO':''}</div>`;
+  if(rep){h+=`<div class="rx-dots">${Array.from({length:st.reps},(_,r)=>`<b class="${r<cr.r?'o':r===cr.r?'n':''}"></b>`).join('')}</div>`;}
+  h+=`<div style="opacity:${paused?.45:1}">`;
+  if(it.mode==='time'){
+    h+=`<div class="rx-big" id="rxMain">${rxClk(it.sec)}</div>
+      ${it.speed?`<div class="rx-spd">${spdTxt(it.speed)}</div>`:''}
+      <div class="rx-sub">restam neste trecho</div>`;
+  }else{
+    h+=`<div class="rx-big" style="font-size:68px">${kmTxt(it.km)}</div>
+      ${it.speed?`<div class="rx-spd">${spdTxt(it.speed)}</div>`:''}
+      <div class="rx-sub">esteira ≈ ${String(+cum.toFixed(2)).replace('.',',')} km (acumulado)</div>
+      <div class="rx-card" style="text-align:center;margin-top:10px"><div class="rx-sub" style="margin:0">Tempo desta etapa</div>
+        <div style="font-size:26px;font-weight:800;font-variant-numeric:tabular-nums"><span id="rxEl">0:00</span>${it.sec?` <span class="rx-l">/ ≈ ${fmtDur(it.sec)}</span>`:''}</div></div>`;
+  }
+  h+=`</div><div class="rx-card" style="text-align:center;margin-top:12px"><div class="rx-sub" style="margin:0">A seguir</div><div class="rx-v">${nextTxt}</div></div>
+    <div class="rx-sub">Tempo total <b id="rxTot">0:00</b></div>`;
+  h+=`<div class="rx-foot">`;
+  if(paused)h+=`<button class="btn-a rx-btn" onclick="rxPause()">▶ Continuar</button>`;
+  else if(it.mode==='time')h+=`<div style="display:flex;gap:8px"><button class="btn-ghost rx-btn" style="flex:1" onclick="rxPause()">⏸ Pausar</button>
+      <button class="btn-ghost rx-btn" style="flex:1" onclick="rxDone()">Pular ›</button></div>`;
+  else h+=`<button class="btn-a rx-btn" onclick="rxDone()">Concluí esta etapa</button>
+      <button class="btn-ghost rx-btn" style="font-size:15px;padding:12px" onclick="rxPause()">⏸ Pausar</button>`;
+  return h+`</div>`;
+}
+function rxDrawFinal(){
+  const rua=RX.phase==='rua', t=rType(RX.p.type), f=RX.fin;
+  let h=rxHead(rua?`${t[2]} ${esc(t[1])} · rua`:'Treino concluído',rua?'Treino de hoje':'Registrar');
+  if(rua){
+    if(RX.p.note)h+=`<div class="rx-info" style="white-space:pre-wrap">${esc(RX.p.note)}</div>`;
+    h+=rxRuaText()+rxPlanRows(true);
+  }
+  h+=`<div class="rx-card" style="margin-top:12px"><div class="rx-k" style="color:var(--dim);margin-bottom:8px">${rua?'Depois que correr, registre':'Fechamento'}</div>
+    <div class="field"><label>Km total do treino</label>
+      <input type="number" inputmode="decimal" step="0.01" value="${esc(f.km)}" placeholder="0.00"
+        onfocus="rxClr(this,'km')" oninput="RX.fin.km=this.value"></div>
+    <div class="field" style="margin-bottom:0"><label>Tempo total (h : min : s)</label>
+      <div class="dur-row">
+        <input type="number" inputmode="numeric" value="${esc(f.h)}" placeholder="0" onfocus="rxClr(this,'h')" oninput="RX.fin.h=this.value">
+        <div class="sep">:</div>
+        <input type="number" inputmode="numeric" value="${esc(f.m)}" placeholder="45" onfocus="rxClr(this,'m')" oninput="RX.fin.m=this.value">
+        <div class="sep">:</div>
+        <input type="number" inputmode="numeric" value="${esc(f.s)}" placeholder="00" onfocus="rxClr(this,'s')" oninput="RX.fin.s=this.value">
+      </div></div></div>
+    <div class="rx-foot"><button class="btn-a rx-btn" onclick="rxSave()">Salvar corrida</button>
+      <button class="btn-ghost" onclick="rxExit()">Cancelar</button></div>`;
+  return h;
+}
+// tocar num campo já preenchido zera só ele; o valor anterior fica como sugestão (igual à musculação)
+window.rxClr=(el,k)=>{if(el.value==='')return;el.placeholder=el.value;el.value='';RX.fin[k]='';};
+window.rxSave=async()=>{
+  const f=RX.fin, km=numv(f.km), sec=(parseInt(f.h)||0)*3600+(parseInt(f.m)||0)*60+(parseInt(f.s)||0);
+  if(km<=0)return toast('Informe o km total');
+  if(sec<=0)return toast('Informe o tempo');
+  const p=RX.p;
+  RF={id:null,date:p.date,type:p.type,km:p.km||'',h:p.h||'',m:p.m||'',s:p.s||'',level:p.level||'moderado',
+    surf:RX.mode==='rua'?'rua':'esteira',note:p.note||'',feedback:'',wu:p.wu,cd:p.cd,reps:p.reps||6,
+    shots:p.shots,fk:p.fk,tmode:'speed',rwMode:p.rwMode||'off',rw:p.rw,rwReps:p.rwReps||6,
+    blocks:p.blocks||null,fc:p.fc||'',kmOverride:km,secOverride:sec,planId:p.id};
+  rbFromRunWalk(RF); rbEnsure(RF); if(RF.blocks)rbSync(RF);
+  syncShots();
+  if(await saveRun())rxEnd();
+};
+// ao reabrir o app com uma corrida de esteira em andamento, volta de onde parou
+function rxResume(){
+  try{
+    const s=JSON.parse(localStorage.getItem(RX_KEY)||'null');
+    if(!s||RX||Date.now()-s.at>6*3600*1000||(s.phase!=='run'&&s.phase!=='final'))return;
+    RX={p:s.p,mode:s.mode,phase:s.phase,i:s.i,t0:s.t0,pauseMs:s.pauseMs,pausedAt:s.pausedAt,aStart:s.aStart,
+      fin:s.fin,flashAt:0};
+    rxBuild();
+    if(RX.phase==='run'){
+      if(RX.i>=RX.flat.length){rxToFinal();return;}
+      if(rxWakeOn())rxWakeSet(true);
+      rxTimer=setInterval(rxTick,250);
+    }
+    rxDraw();
+  }catch(e){}
+}
+setTimeout(rxResume,1200);
+
 window.delRun=async id=>{
   if(!await ask('Excluir registro?','Este treino de corrida será removido do histórico.','Excluir',true))return;
   pushUndo('excluir corrida');
@@ -3992,7 +4338,7 @@ window.startPlanToday=id=>{
     else if(typeof liveM!=='undefined'&&liveM&&view==='msession')liveM.date=o.getTime();
     render();
   };
-  if(p.kind==='run'){ planEdit(id); if(PF)pfDone(); return; }
+  if(p.kind==='run'){ rxStart(id); return; }
   if(p.kind==='gym'){
     if(p.wid&&S.workouts.some(w=>w.id===p.wid)){ openW(p.wid,p); setDate(); return; }
     if(p.mode==='custom'&&(p.exercises||[]).length){ PF=JSON.parse(JSON.stringify(p)); pfStartCustom(); setDate(); return; }
